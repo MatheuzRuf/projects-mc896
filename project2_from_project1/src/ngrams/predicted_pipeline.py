@@ -17,7 +17,8 @@ from project2_from_project1.src.supervised_contracts import load_contract_jsonl
 
 
 def run_from_files(corpus_path, training_path, partition_path, fold_index, arms, output_dir, *,
-                   n_neighbors, maximum_ngram_order, model_version="ngram-knn-v1"):
+                   n_neighbors, maximum_ngram_order, model_version="ngram-knn-v1",
+                   oof_training=None):
     """Fit once and write aligned predictions and provenance for each named arm.
 
     Each arm maps to (candidate JSONL, candidate manifest, entity JSONL).
@@ -35,6 +36,8 @@ def run_from_files(corpus_path, training_path, partition_path, fold_index, arms,
     outputs = [output_dir / name / filename for name in arms for filename in ("predictions.jsonl", "manifest.json")]
     if {path.resolve() for path in inputs.values()} & {path.resolve() for path in outputs}:
         raise ValueError("output paths must not overwrite inputs")
+    if oof_training is not None:
+        inputs.update({"oof_entities": Path(oof_training["entities_file"]), "oof_candidates": Path(oof_training["candidates_file"])})
     hashes = {name: sha256_file(path) for name, path in inputs.items()}
     partition = json.loads(partition_path.read_text(encoding="utf-8"))
     folds = {fold.index: fold for fold in load_document_folds(partition)}
@@ -47,6 +50,17 @@ def run_from_files(corpus_path, training_path, partition_path, fold_index, arms,
         raise ValueError("training candidates do not match frozen fold")
     train_ids, validation_ids = set(fold.train_document_ids), set(fold.validation_document_ids)
     training = load_supervised_candidates(training_path)
+    training_entities = []
+    if oof_training is not None:
+        provenance = oof_training["provenance"]
+        if hashes["oof_entities"] != provenance["entity_predictions_sha256"] or hashes["oof_candidates"] != provenance["candidates_sha256"]:
+            raise ValueError("OOF training inputs do not match provenance")
+        if set(arms) != {"crf"}:
+            raise ValueError("OOF training applies only to the CRF arm")
+        training = load_supervised_candidates(oof_training["candidates_file"])
+        training_entities = load_contract_jsonl(oof_training["entities_file"], "entity")
+        if not training:
+            raise ValueError("invalid OOF fold: no relation training candidates")
     if any(item.document_id not in train_ids for item in training):
         raise ValueError("training candidate outside training partition")
     documents, raw_documents, seen = [], [], set()
@@ -90,7 +104,8 @@ def run_from_files(corpus_path, training_path, partition_path, fold_index, arms,
     combined = [candidate for name in arms for candidate in candidates_by_arm[name]]
     run = train_and_predict_ngram_knn(documents, training, combined, n_neighbors=n_neighbors,
                                       maximum_ngram_order=maximum_ngram_order, model_version=model_version,
-                                      entity_predictions=entities)
+                                      entity_predictions=entities, training_entity_predictions=training_entities,
+                                      allow_sparse_training=oof_training is not None)
     if hashes != {name: sha256_file(path) for name, path in inputs.items()}:
         raise ValueError("input changed during the run")
     offset, results = 0, {}
@@ -118,6 +133,8 @@ def run_from_files(corpus_path, training_path, partition_path, fold_index, arms,
                     "code_hashes": {key: sha256_file(path) for key, path in code_paths.items()},
                     "git": {**git_provenance(), "dirty_scope": "tracked_files"}, "environment": dependency_versions(),
                     "duration_seconds": round(time.perf_counter() - started, 6)}
+        if oof_training is not None:
+            manifest["training"] = oof_training["provenance"]
         (arm_dir / "manifest.json").write_text(json.dumps(manifest, ensure_ascii=False, sort_keys=True, indent=2) + "\n", encoding="utf-8")
         results[name] = manifest
     return results

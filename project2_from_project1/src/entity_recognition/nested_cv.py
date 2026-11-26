@@ -39,9 +39,11 @@ from project2_from_project1.src.entity_recognition.run import (
     run_crf_fold_from_files,
     run_dictionary_fold_from_files,
 )
+from project2_from_project1.src.supervised_contracts import write_contract_jsonl
 from project2_from_project1.src.run_manifest import dependency_versions, git_provenance, sha256_file, sha256_text
 
 L2_GRID = (0.01, 0.1, 1.0, 10.0)
+OOF_L2 = 0.1
 INNER_FOLDS = 3
 INNER_SEED = 42
 _TIE_DIGITS = 12
@@ -101,6 +103,7 @@ class InnerJob:
     output_json: str
     cache_key: str
     fit: Callable[..., Any] | None = None
+    save_predictions: bool = False
 
 
 _PREPARED: dict[tuple[StudyInputs, int], Any] = {}
@@ -116,10 +119,17 @@ def _prepared(inputs: StudyInputs, outer_index: int):
 def run_inner_job(job: InnerJob) -> dict[str, Any]:
     """Fit one CRF on an inner training split and score its inner validation."""
     output = Path(job.output_json)
+    prediction_path = output.with_suffix(".predictions.jsonl")
     if output.exists():
         cached = json.loads(output.read_text(encoding="utf-8"))
         if cached.get("cache_key") == job.cache_key:
-            return cached
+            predictions_valid = (
+                not job.save_predictions
+                or cached.get("status") != "completed"
+                or (prediction_path.exists() and cached.get("predictions_sha256") == sha256_file(prediction_path))
+            )
+            if predictions_valid:
+                return cached
     started = time.perf_counter()
     prepared = _prepared(job.inputs, job.outer_index)
     outer_train = set(prepared.fold.train_document_ids)
@@ -141,6 +151,10 @@ def run_inner_job(job: InnerJob) -> dict[str, Any]:
                       macro_f1=None, training=None)
     else:
         predictions = model.predict([document.raw() for document in validation])
+        if job.save_predictions:
+            output.parent.mkdir(parents=True, exist_ok=True)
+            write_contract_jsonl(predictions, prediction_path)
+            result["predictions_sha256"] = sha256_file(prediction_path)
         surfaces, tokens = training_vocabulary(training)
         evaluation = evaluate_entities(validation, predictions, training_surfaces=surfaces, training_tokens=tokens)
         result.update(
@@ -249,6 +263,7 @@ def run_nested_study(
     workers: int = 1,
     threads_per_worker: int = 1,
     l2_grid: Sequence[float] = L2_GRID,
+    save_oof_predictions: bool = False,
     fit: Callable[..., Any] | None = None,
 ) -> dict[str, Any]:
     """Run the nested study; ``fit`` overrides the CRF trainer (tests inject failures with it)."""
@@ -273,7 +288,7 @@ def run_nested_study(
                 key = sha256_text(json.dumps([hash_key, outer, inner.index, inner.train_document_ids,
                                               inner.validation_document_ids, config.to_dict()], sort_keys=True))
                 path = output / "crf" / f"fold-{outer:02d}" / "inner" / f"l2-{l2:g}" / f"inner-{inner.index}.json"
-                jobs.append(InnerJob(inputs, outer, inner, config, str(path), key, fit))
+                jobs.append(InnerJob(inputs, outer, inner, config, str(path), key, fit, save_oof_predictions and l2 == OOF_L2))
     inner_results = _map(run_inner_job, jobs, workers, threads_per_worker)
 
     selections = {}

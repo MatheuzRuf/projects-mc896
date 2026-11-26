@@ -29,6 +29,7 @@ def main() -> None:
     parser.add_argument("--max-iterations", type=int, default=250)
     parser.add_argument("--workers", type=int, default=1)
     parser.add_argument("--threads-per-worker", type=int, default=1)
+    parser.add_argument("--relation-training", choices=("gold", "crf-oof"), default="gold")
     arguments = parser.parse_args()
     if arguments.synthetic:
         workspace = make_synthetic_workspace(arguments.synthetic)
@@ -39,7 +40,7 @@ def main() -> None:
         parser.error("give --synthetic or all of --corpus, --adjudication and --frozen-dataset")
     manifest = run_full_study(corpus, adjudication, frozen, arguments.output_dir, folds=arguments.folds,
                               max_iterations=arguments.max_iterations, workers=arguments.workers,
-                              threads_per_worker=arguments.threads_per_worker)
+                              threads_per_worker=arguments.threads_per_worker, relation_training=arguments.relation_training)
     print(json.dumps({"arms": {arm: {"relation_macro_f1": data["relation_macro_f1"], "failed_folds": data["failed_folds"]}
                                for arm, data in manifest["arms"].items()},
                       "duration_seconds": manifest["duration_seconds"]}, indent=2))

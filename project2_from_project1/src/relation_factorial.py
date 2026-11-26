@@ -18,7 +18,12 @@ from typing import Any, Mapping, Sequence
 
 from project2_from_project1.src import canonical_relation_rules as rules
 from project2_from_project1.src import relation_candidates
-from project2_from_project1.src.clinical_documents import load_jsonl
+from project2_from_project1.src.clinical_documents import CanonicalRelation, load_jsonl
+from project2_from_project1.src.entity_recognition.corpus import RawDocument
+from project2_from_project1.src.entity_recognition.nested_cv import OOF_L2, inner_partitions
+from project2_from_project1.src.entity_recognition.crf_model import METHOD as CRF_METHOD, MODEL_VERSION as CRF_VERSION
+from project2_from_project1.src.supervised_dataset import SupervisedCandidate
+from project2_from_project1.src.supervised_contracts import write_contract_jsonl
 from project2_from_project1.src.entity_recognition.corpus import load_document_folds
 from project2_from_project1.src.gold_projection import load_flat_gold_jsonl
 from project2_from_project1.src.ngrams import predicted_pipeline
@@ -100,8 +105,76 @@ def _ceiling(corpus: Path, frozen: Path, fold_index: int, output: Path, document
     return paths
 
 
+class OOFTrainingError(ValueError):
+    """The CRF out-of-fold training data is unusable for this arm."""
+
+
+def _oof_training(projection: Path, entity_study: Path, fold, output: Path, documents):
+    """Build supervised candidates solely from fixed-L2 out-of-fold predictions."""
+    train_ids = set(fold.train_document_ids)
+    train_documents = [item for item in documents if item.document_id in train_ids]
+    if {item.document_id for item in train_documents} != train_ids:
+        raise ValueError("invalid OOF fold: missing training documents")
+    gold = build_gold(train_documents, [item for item in load_flat_gold_jsonl(projection) if item.document_id in train_ids])
+    base = entity_study / "crf" / f"fold-{fold.index:02d}" / "inner" / f"l2-{OOF_L2:g}"
+    entities, partitions, covered = [], [], []
+    for inner in inner_partitions(fold.train_document_ids, fold.index):
+        record_path = base / f"inner-{inner.index}.json"
+        prediction_path = record_path.with_suffix(".predictions.jsonl")
+        record = json.loads(record_path.read_text(encoding="utf-8"))
+        fitted, predicted = set(inner.train_document_ids), set(inner.validation_document_ids)
+        if fitted & predicted or fitted | predicted != train_ids:
+            raise ValueError("invalid OOF partition")
+        if record.get("status") != "completed":
+            raise OOFTrainingError("fixed-L2 inner CRF failed: " + str(record.get("failure")))
+        if (record.get("l2") != OOF_L2
+                or record.get("inner_train_document_ids") != list(inner.train_document_ids)
+                or record.get("inner_validation_document_ids") != list(inner.validation_document_ids)
+                or not prediction_path.exists() or record.get("predictions_sha256") != sha256_file(prediction_path)):
+            raise ValueError("invalid OOF fold: failed CRF or mismatched prediction provenance")
+        items = load_contract_jsonl(prediction_path, "entity")
+        if any(item.document_id not in predicted or item.method != CRF_METHOD or item.model_version != CRF_VERSION for item in items):
+            raise ValueError("OOF prediction outside its partition")
+        entities.extend(items)
+        covered.extend(inner.validation_document_ids)
+        partitions.append({"train_document_ids": list(inner.train_document_ids),
+                           "prediction_document_ids": list(inner.validation_document_ids), "l2": OOF_L2,
+                           "prediction_sha256": sha256_file(prediction_path), "job_sha256": sha256_file(record_path)})
+    if Counter(covered) != Counter({item: 1 for item in train_ids}):
+        raise ValueError("invalid OOF coverage")
+    raw = [RawDocument(item.document_id, item.text) for item in train_documents]
+    candidates = relation_candidates.generate_candidates(raw, entities)
+    resolve = {(item.document_id, item.prediction_id): (item.span.start, item.span.end, item.canonical_type) for item in entities}
+    resolve.update({(item, relation_candidates.logical_patient_id(item)): PATIENT for item in train_ids})
+    supervised = []
+    for candidate in candidates:
+        key = (candidate.document_id, resolve[(candidate.document_id, candidate.source_id)],
+               resolve[(candidate.document_id, candidate.target_id)], candidate.candidate_relation.value)
+        row = gold.relations.get(key)
+        positive = row is not None and row["in_flat_gold"]
+        supervised.append(SupervisedCandidate(candidate.document_id, candidate.source_id, candidate.target_id,
+                          candidate.candidate_relation, candidate.candidate_relation if positive else CanonicalRelation.NO_RELATION,
+                          candidate.source_type, candidate.target_type, candidate.sentence_distance,
+                          row["relation_ids"][0] if positive else None))
+    if not supervised:
+        raise OOFTrainingError("no relation training candidates from OOF entities")
+    directory = output / "training" / "crf-oof" / f"fold-{fold.index:02d}"
+    directory.mkdir(parents=True, exist_ok=True)
+    entities_file, candidates_file = directory / "entity-predictions.jsonl", directory / "candidates.jsonl"
+    write_contract_jsonl(entities, entities_file)
+    candidates_file.write_text("".join(json.dumps(item.to_dict(), ensure_ascii=False, sort_keys=True) + "\n" for item in supervised), encoding="utf-8")
+    root = output.parent
+    provenance = {"source": "crf-oof", "train_document_ids": sorted(train_ids), "oof_folds": partitions,
+                  "entity_predictions_path": entities_file.relative_to(root).as_posix(),
+                  "candidates_path": candidates_file.relative_to(root).as_posix(),
+                  "entity_predictions_sha256": sha256_file(entities_file), "candidates_sha256": sha256_file(candidates_file),
+                  "l2": OOF_L2, "l2_selection": "fixed independently of OOF validation; external CRF uses nested selection",
+                  "counts": {"documents": len(train_ids), "entities": len(entities), "candidates": len(supervised)}}
+    return {"entities_file": entities_file, "candidates_file": candidates_file, "provenance": provenance}
+
+
 def run_fold(corpus: Path, projection: Path, frozen: Path, entity_study: Path, fold_index: int, output: Path,
-             *, minimum_positive_support: int = 5) -> dict[str, Any]:
+             *, minimum_positive_support: int = 5, relation_training: str = "gold") -> dict[str, Any]:
     partitions = frozen / "manifest.json"
     folds = {fold.index: fold for fold in load_document_folds(partitions)}
     fold = folds[fold_index]
@@ -129,8 +202,19 @@ def run_fold(corpus: Path, projection: Path, frozen: Path, entity_study: Path, f
         arm_inputs[recognizer] = (candidate_dir / "candidates.jsonl", candidate_dir / "manifest.json",
                                   entity_dir / "predictions.jsonl")
     if arm_inputs:
-        predicted_pipeline.run_from_files(corpus, training_path, partitions, fold_index, arm_inputs, output / "knn" / tag,
-                                          n_neighbors=KNN_N_NEIGHBORS, maximum_ngram_order=KNN_MAXIMUM_NGRAM_ORDER)
+        gold_arms = {name: paths for name, paths in arm_inputs.items() if name != "crf" or relation_training == "gold"}
+        if gold_arms:
+            predicted_pipeline.run_from_files(corpus, training_path, partitions, fold_index, gold_arms, output / "knn" / tag,
+                                              n_neighbors=KNN_N_NEIGHBORS, maximum_ngram_order=KNN_MAXIMUM_NGRAM_ORDER)
+        if relation_training == "crf-oof" and "crf" in arm_inputs:
+            try:
+                oof = _oof_training(projection, entity_study, fold, output, documents)
+            except OOFTrainingError as error:
+                failed["crf+knn"] = {"status": "invalid_oof_training", "failure": {"message": str(error)}}
+            else:
+                predicted_pipeline.run_from_files(corpus, training_path, partitions, fold_index, {"crf": arm_inputs["crf"]}, output / "knn" / tag,
+                                                  n_neighbors=KNN_N_NEIGHBORS, maximum_ngram_order=KNN_MAXIMUM_NGRAM_ORDER,
+                                                  oof_training=oof)
     ceiling = _ceiling(corpus, frozen, fold_index, output, documents, fold)
 
     results = {}
@@ -146,6 +230,8 @@ def run_fold(corpus: Path, projection: Path, frozen: Path, entity_study: Path, f
                            resolve[(item.document_id, item.target_id)], item.candidate_relation.value) for item in candidates}
         recognized = {(item.document_id, resolve[(item.document_id, item.prediction_id)]) for item in entities}
         for classifier in CLASSIFIERS:
+            if f"{recognizer}+{classifier}" in failed:
+                continue
             directory = (output / "rules" / recognizer / tag) if classifier == "rules" else (output / "knn" / tag / recognizer)
             predictions = load_relation_predictions(directory / "predictions.jsonl")
             if len(predictions) != len(candidates):
@@ -179,6 +265,9 @@ def run_fold(corpus: Path, projection: Path, frozen: Path, entity_study: Path, f
         rows[arm] = {"evaluation": evaluation, "evaluation_sha256": sha256_file(path), "status": "completed",
                      "manifests": {name: {"path": str(item), "sha256": sha256_file(item)} for name, item in manifests.items()}}
     for recognizer, failure in failed.items():
+        if "+" in recognizer:
+            rows[recognizer] = {**failure, "evaluation": None}
+            continue
         for classifier in CLASSIFIERS:
             rows[f"{recognizer}+{classifier}"] = {**failure, "evaluation": None, "status": "skipped_failed_recognizer"}
     return rows
@@ -221,12 +310,12 @@ def _pooled(evaluations: Sequence[Mapping[str, Any]], minimum_positive_support: 
 
 def run_factorial_study(corpus: str | Path, projection: str | Path, frozen_dataset: str | Path, entity_study: str | Path,
                         output_directory: str | Path, *, folds: Sequence[int] | None = None,
-                        minimum_positive_support: int = 5) -> dict[str, Any]:
+                        minimum_positive_support: int = 5, relation_training: str = "gold") -> dict[str, Any]:
     started = time.perf_counter()
     corpus, projection, frozen, entity_study, output = map(Path, (corpus, projection, frozen_dataset, entity_study, output_directory))
     indexes = sorted(folds) if folds else sorted(fold.index for fold in load_document_folds(frozen / "manifest.json"))
     per_fold = {index: run_fold(corpus, projection, frozen, entity_study, index, output,
-                                minimum_positive_support=minimum_positive_support) for index in indexes}
+                                minimum_positive_support=minimum_positive_support, relation_training=relation_training) for index in indexes}
     arms = {}
     names = [f"{recognizer}+{classifier}" for recognizer in (*RECOGNIZERS, "gold") for classifier in CLASSIFIERS]
     for arm in names:

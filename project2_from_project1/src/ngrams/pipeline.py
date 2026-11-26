@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from collections import Counter
 from dataclasses import dataclass
 import hashlib
 import json
@@ -97,7 +98,7 @@ def build_candidate_examples(
                 f"candidate references missing document {candidate.document_id!r}"
             ) from error
 
-        if isinstance(candidate, RelationCandidate):
+        if isinstance(candidate, RelationCandidate) or (include_labels and predicted_by_id):
             mentions_by_id = {}
             for endpoint in ("source", "target"):
                 endpoint_id = getattr(candidate, f"{endpoint}_id")
@@ -141,6 +142,8 @@ def train_and_predict_ngram_knn(
     maximum_ngram_order: int = 3,
     model_version: str = "ngram-knn-v1",
     entity_predictions: Iterable[EntityPrediction] = (),
+    training_entity_predictions: Iterable[EntityPrediction] = (),
+    allow_sparse_training: bool = False,
 ) -> NgramKNNRun:
     """Fit on one frozen training partition and classify another partition."""
 
@@ -153,7 +156,7 @@ def train_and_predict_ngram_knn(
         raise NgramKNNPipelineError("training candidates cannot be empty")
 
     training_examples = build_candidate_examples(
-        documents, training_candidates, include_labels=True
+        documents, training_candidates, include_labels=True, entity_predictions=training_entity_predictions
     )
     prediction_examples = build_candidate_examples(
         documents, prediction_candidates, include_labels=False, entity_predictions=entity_predictions
@@ -169,6 +172,7 @@ def train_and_predict_ngram_knn(
 
     labels: list[str | None] = [None] * len(prediction_candidates)
     vote_fractions: list[float | None] = [None] * len(prediction_candidates)
+    training_counts = Counter(item.candidate_relation for item in training_candidates)
     candidate_relations = sorted(
         {candidate.candidate_relation for candidate in prediction_candidates},
         key=lambda relation: relation.value,
@@ -184,17 +188,21 @@ def train_and_predict_ngram_knn(
             for index, candidate in enumerate(prediction_candidates)
             if candidate.candidate_relation is candidate_relation
         ]
+        if not training_rows and allow_sparse_training:
+            for row in prediction_rows:
+                labels[row], vote_fractions[row] = CanonicalRelation.NO_RELATION.value, 0.0
+            continue
         if not training_rows:
             raise NgramKNNPipelineError(
                 f"training partition has no candidates for {candidate_relation.value}"
             )
-        if n_neighbors > len(training_rows):
+        if n_neighbors > len(training_rows) and not allow_sparse_training:
             raise NgramKNNPipelineError(
                 f"n_neighbors={n_neighbors} exceeds the {len(training_rows)} "
                 f"training candidates for {candidate_relation.value}"
             )
 
-        classifier = NgramKNNClassifier(n_neighbors=n_neighbors).fit(
+        classifier = NgramKNNClassifier(n_neighbors=min(n_neighbors, len(training_rows)) if allow_sparse_training else n_neighbors).fit(
             training_matrix.X[training_rows],
             [training_candidates[index].label.value for index in training_rows],
         )
@@ -249,7 +257,8 @@ def train_and_predict_ngram_knn(
                     "candidate_relation": candidate.candidate_relation.value,
                     "feature_family": f"word-count-ngrams-1-{maximum_ngram_order}",
                     "maximum_ngram_order": maximum_ngram_order,
-                    "n_neighbors": n_neighbors,
+                    "n_neighbors": min(n_neighbors, training_counts[candidate.candidate_relation]) if allow_sparse_training else n_neighbors,
+                    **({"reason": "no_training_candidates_for_relation"} if allow_sparse_training and not training_counts[candidate.candidate_relation] else {}),
                     "sentence_distance": candidate.sentence_distance,
                 },
                 sentences=(),
