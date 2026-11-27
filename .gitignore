@@ -138,3 +138,8 @@ project2_from_project1/artifacts/
 project2_from_project1/assets/slides/*.pdf
 project2_from_project1/**/*.pkl
 project2_from_project1/**/*.pickle
+
+# Project 3: local clinical data, models and generated artifacts
+project3/data/
+project3/models/
+project3/artifacts/
