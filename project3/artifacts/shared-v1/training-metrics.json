@@ -1,0 +1,384 @@
+{
+  "extraction_development_metrics": {
+    "fold-01/A": {
+      "entities": {
+        "f1": 0.2784090909090909,
+        "false_negative": 301,
+        "false_positive": 207,
+        "precision": 0.32131147540983607,
+        "predicted": 305,
+        "recall": 0.24561403508771928,
+        "support": 399,
+        "true_positive": 98
+      },
+      "relations": {
+        "f1": 0.1961620469083156,
+        "precision": 0.24598930481283424,
+        "predicted": 187,
+        "recall": 0.16312056737588654,
+        "support": 282,
+        "true_positive": 46
+      },
+      "concept_nodes": {
+        "f1": 0.3185840707964602,
+        "precision": 0.42857142857142855,
+        "predicted": 210,
+        "recall": 0.2535211267605634,
+        "support": 355,
+        "true_positive": 90
+      },
+      "concept_edges": {
+        "f1": 0.23645320197044334,
+        "precision": 0.32432432432432434,
+        "predicted": 148,
+        "recall": 0.18604651162790697,
+        "support": 258,
+        "true_positive": 48
+      }
+    },
+    "fold-01/B": {
+      "entities": {
+        "f1": 0.31094527363184077,
+        "false_negative": 274,
+        "false_positive": 280,
+        "precision": 0.30864197530864196,
+        "predicted": 405,
+        "recall": 0.3132832080200501,
+        "support": 399,
+        "true_positive": 125
+      },
+      "relations": {
+        "f1": 0.16883116883116883,
+        "precision": 0.15568862275449102,
+        "predicted": 334,
+        "recall": 0.18439716312056736,
+        "support": 282,
+        "true_positive": 52
+      },
+      "concept_nodes": {
+        "f1": 0.3468208092485549,
+        "precision": 0.3560830860534125,
+        "predicted": 337,
+        "recall": 0.3380281690140845,
+        "support": 355,
+        "true_positive": 120
+      },
+      "concept_edges": {
+        "f1": 0.186046511627907,
+        "precision": 0.17275747508305647,
+        "predicted": 301,
+        "recall": 0.20155038759689922,
+        "support": 258,
+        "true_positive": 52
+      }
+    },
+    "fold-02/A": {
+      "entities": {
+        "f1": 0.2310030395136778,
+        "false_negative": 352,
+        "false_positive": 154,
+        "precision": 0.33043478260869563,
+        "predicted": 230,
+        "recall": 0.17757009345794392,
+        "support": 428,
+        "true_positive": 76
+      },
+      "relations": {
+        "f1": 0.15486725663716813,
+        "precision": 0.2517985611510791,
+        "predicted": 139,
+        "recall": 0.11182108626198083,
+        "support": 313,
+        "true_positive": 35
+      },
+      "concept_nodes": {
+        "f1": 0.23119266055045873,
+        "precision": 0.34615384615384615,
+        "predicted": 182,
+        "recall": 0.17355371900826447,
+        "support": 363,
+        "true_positive": 63
+      },
+      "concept_edges": {
+        "f1": 0.18500000000000003,
+        "precision": 0.29838709677419356,
+        "predicted": 124,
+        "recall": 0.13405797101449277,
+        "support": 276,
+        "true_positive": 37
+      }
+    },
+    "fold-02/B": {
+      "entities": {
+        "f1": 0.2375296912114014,
+        "false_negative": 328,
+        "false_positive": 314,
+        "precision": 0.24154589371980675,
+        "predicted": 414,
+        "recall": 0.2336448598130841,
+        "support": 428,
+        "true_positive": 100
+      },
+      "relations": {
+        "f1": 0.13848631239935585,
+        "precision": 0.1396103896103896,
+        "predicted": 308,
+        "recall": 0.13738019169329074,
+        "support": 313,
+        "true_positive": 43
+      },
+      "concept_nodes": {
+        "f1": 0.2701149425287357,
+        "precision": 0.2822822822822823,
+        "predicted": 333,
+        "recall": 0.25895316804407714,
+        "support": 363,
+        "true_positive": 94
+      },
+      "concept_edges": {
+        "f1": 0.16606498194945848,
+        "precision": 0.16546762589928057,
+        "predicted": 278,
+        "recall": 0.16666666666666666,
+        "support": 276,
+        "true_positive": 46
+      }
+    },
+    "fold-03/A": {
+      "entities": {
+        "f1": 0.19932432432432434,
+        "false_negative": 386,
+        "false_positive": 88,
+        "precision": 0.4013605442176871,
+        "predicted": 147,
+        "recall": 0.13258426966292136,
+        "support": 445,
+        "true_positive": 59
+      },
+      "relations": {
+        "f1": 0.12048192771084337,
+        "precision": 0.2976190476190476,
+        "predicted": 84,
+        "recall": 0.0755287009063444,
+        "support": 331,
+        "true_positive": 25
+      },
+      "concept_nodes": {
+        "f1": 0.225531914893617,
+        "precision": 0.424,
+        "predicted": 125,
+        "recall": 0.1536231884057971,
+        "support": 345,
+        "true_positive": 53
+      },
+      "concept_edges": {
+        "f1": 0.1631419939577039,
+        "precision": 0.36,
+        "predicted": 75,
+        "recall": 0.10546875,
+        "support": 256,
+        "true_positive": 27
+      }
+    },
+    "fold-03/B": {
+      "entities": {
+        "f1": 0.27889447236180903,
+        "false_negative": 334,
+        "false_positive": 240,
+        "precision": 0.3162393162393162,
+        "predicted": 351,
+        "recall": 0.24943820224719102,
+        "support": 445,
+        "true_positive": 111
+      },
+      "relations": {
+        "f1": 0.14571948998178508,
+        "precision": 0.1834862385321101,
+        "predicted": 218,
+        "recall": 0.12084592145015106,
+        "support": 331,
+        "true_positive": 40
+      },
+      "concept_nodes": {
+        "f1": 0.33437500000000003,
+        "precision": 0.36271186440677966,
+        "predicted": 295,
+        "recall": 0.3101449275362319,
+        "support": 345,
+        "true_positive": 107
+      },
+      "concept_edges": {
+        "f1": 0.19090909090909086,
+        "precision": 0.22826086956521738,
+        "predicted": 184,
+        "recall": 0.1640625,
+        "support": 256,
+        "true_positive": 42
+      }
+    },
+    "fold-04/A": {
+      "entities": {
+        "f1": 0.2648648648648649,
+        "false_negative": 502,
+        "false_positive": 314,
+        "precision": 0.3188720173535792,
+        "predicted": 461,
+        "recall": 0.22650231124807396,
+        "support": 649,
+        "true_positive": 147
+      },
+      "relations": {
+        "f1": 0.17842876165113183,
+        "precision": 0.2255892255892256,
+        "predicted": 297,
+        "recall": 0.14757709251101322,
+        "support": 454,
+        "true_positive": 67
+      },
+      "concept_nodes": {
+        "f1": 0.2970760233918128,
+        "precision": 0.3768545994065282,
+        "predicted": 337,
+        "recall": 0.24517374517374518,
+        "support": 518,
+        "true_positive": 127
+      },
+      "concept_edges": {
+        "f1": 0.21800947867298578,
+        "precision": 0.2827868852459016,
+        "predicted": 244,
+        "recall": 0.17737789203084833,
+        "support": 389,
+        "true_positive": 69
+      }
+    },
+    "fold-04/B": {
+      "entities": {
+        "f1": 0.32238349885408707,
+        "false_negative": 438,
+        "false_positive": 449,
+        "precision": 0.3196969696969697,
+        "predicted": 660,
+        "recall": 0.325115562403698,
+        "support": 649,
+        "true_positive": 211
+      },
+      "relations": {
+        "f1": 0.1760154738878143,
+        "precision": 0.15689655172413794,
+        "predicted": 580,
+        "recall": 0.20044052863436124,
+        "support": 454,
+        "true_positive": 91
+      },
+      "concept_nodes": {
+        "f1": 0.3391812865497076,
+        "precision": 0.3425196850393701,
+        "predicted": 508,
+        "recall": 0.3359073359073359,
+        "support": 518,
+        "true_positive": 174
+      },
+      "concept_edges": {
+        "f1": 0.20338983050847456,
+        "precision": 0.1814516129032258,
+        "predicted": 496,
+        "recall": 0.23136246786632392,
+        "support": 389,
+        "true_positive": 90
+      }
+    },
+    "fold-05/A": {
+      "entities": {
+        "f1": 0.22895622895622894,
+        "false_negative": 307,
+        "false_positive": 151,
+        "precision": 0.3105022831050228,
+        "predicted": 219,
+        "recall": 0.18133333333333335,
+        "support": 375,
+        "true_positive": 68
+      },
+      "relations": {
+        "f1": 0.20454545454545456,
+        "precision": 0.288,
+        "predicted": 125,
+        "recall": 0.15859030837004406,
+        "support": 227,
+        "true_positive": 36
+      },
+      "concept_nodes": {
+        "f1": 0.26956521739130435,
+        "precision": 0.36470588235294116,
+        "predicted": 170,
+        "recall": 0.21379310344827587,
+        "support": 290,
+        "true_positive": 62
+      },
+      "concept_edges": {
+        "f1": 0.2214983713355049,
+        "precision": 0.3177570093457944,
+        "predicted": 107,
+        "recall": 0.17,
+        "support": 200,
+        "true_positive": 34
+      }
+    },
+    "fold-05/B": {
+      "entities": {
+        "f1": 0.2837653478854024,
+        "false_negative": 271,
+        "false_positive": 254,
+        "precision": 0.2905027932960894,
+        "predicted": 358,
+        "recall": 0.2773333333333333,
+        "support": 375,
+        "true_positive": 104
+      },
+      "relations": {
+        "f1": 0.19999999999999998,
+        "precision": 0.1934156378600823,
+        "predicted": 243,
+        "recall": 0.20704845814977973,
+        "support": 227,
+        "true_positive": 47
+      },
+      "concept_nodes": {
+        "f1": 0.30550621669627,
+        "precision": 0.315018315018315,
+        "predicted": 273,
+        "recall": 0.296551724137931,
+        "support": 290,
+        "true_positive": 86
+      },
+      "concept_edges": {
+        "f1": 0.24154589371980675,
+        "precision": 0.2336448598130841,
+        "predicted": 214,
+        "recall": 0.25,
+        "support": 200,
+        "true_positive": 50
+      }
+    }
+  },
+  "embedding_fold_01": {
+    "A": {
+      "file": "graph-001.npz",
+      "shape": [
+        9,
+        327
+      ],
+      "nnz": 358,
+      "sha256": "c5c37407247e99a62e2dcf57ac163f9d08d5d74d4f51d07670bce981d281ffbb"
+    },
+    "B": {
+      "file": "graph-002.npz",
+      "shape": [
+        9,
+        327
+      ],
+      "nnz": 122,
+      "sha256": "7a323b3dbece4b2dfd013904c9da02a4853909a0b1766da69642b371182298da"
+    }
+  }
+}
