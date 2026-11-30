@@ -6,6 +6,7 @@ import pytest
 
 from project2_from_project1.src.entity_recognition import RawDocument, SemiMarkovCRF
 from project2_from_project1.src.entity_recognition.crf_features import FeatureVocabulary
+from project3.src import crf_recall
 from project3.src.crf_recall import predict_with_outside_penalty
 
 
@@ -16,6 +17,44 @@ def test_zero_matches_baseline_and_penalty_changes_path():
     result = predict_with_outside_penalty(model, [document], 1)
     assert len(result) == 1 and result[0].span.start == 0 and result[0].span.end == 5
     assert result[0].marginal_probability == pytest.approx(0.2)
+
+
+def test_top_k_keeps_overlapping_segments_within_the_sentence_budget():
+    model = SemiMarkovCRF(FeatureVocabulary.fit([], 2), 2)
+    document = RawDocument("case", "fever cough")
+    # With all scores zero, there are 25 two-segment paths and 4 one-segment paths.
+    ranked = crf_recall.predict_top_k(model, [document], top_k=9, min_marginal=0.03)
+    assert len(ranked) == 9
+    short, long = ranked[0], ranked[-1]
+    assert (short.span.start, short.span.end, short.canonical_type) == (0, 5, "Condition")
+    assert (long.span.start, long.span.end, long.canonical_type) == (0, 11, "Condition")
+    assert short.marginal_probability == pytest.approx(5 / 29)
+    assert long.marginal_probability == pytest.approx(1 / 29)
+    assert not crf_recall.predict_top_k(model, [document], top_k=9, min_marginal=0.18)
+
+
+def test_top_k_applies_the_limit_to_each_sentence():
+    model = SemiMarkovCRF(FeatureVocabulary.fit([], 2), 2)
+    document = RawDocument("case", "Fever. Cough.")
+    ranked = crf_recall.predict_top_k(model, [document], top_k=1, min_marginal=0)
+    assert {item.sentence_index for item in ranked} == {0, 1}
+    assert len(ranked) == 2
+
+
+def test_top_k_zero_cutoff_keeps_valid_zero_marginals():
+    model = SemiMarkovCRF(FeatureVocabulary.fit([], 2), 2)
+    model.start[0] = 1000
+    document = RawDocument("case", "fever")
+    ranked = crf_recall.predict_top_k(model, [document], top_k=8, min_marginal=0)
+    assert len(ranked) == 4
+    assert {item.marginal_probability for item in ranked} == {0}
+
+
+@pytest.mark.parametrize("k, threshold", [(0, 0.1), (True, 0.1), (1, -0.1), (1, float("nan")), (1, 1.1)])
+def test_top_k_rejects_invalid_parameters(k, threshold):
+    model = SemiMarkovCRF(FeatureVocabulary.fit([], 1), 1)
+    with pytest.raises(ValueError):
+        crf_recall.predict_top_k(model, [], top_k=k, min_marginal=threshold)
 
 
 @pytest.mark.parametrize("penalty", [-1, float("nan"), float("inf")])
