@@ -1,0 +1,156 @@
+{
+  "metrics_chart": "development-metrics.png",
+  "case_graph": "case-graph.png",
+  "fold_f1_chart": "fold-f1.png",
+  "precision_recall_chart": "precision-recall.png",
+  "aggregate_error_counts_chart": "aggregate-error-counts.png",
+  "paired_f1_difference_chart": "paired-f1-difference.png",
+  "annotation_distributions_chart": "annotation-distributions.png",
+  "embedding_density_chart": "embedding-density.png",
+  "case_id": "PMC5137649_01",
+  "article_id": "PMC5137649",
+  "annotation_count": 55,
+  "graph_nodes": 70,
+  "graph_edges": 92,
+  "average_development_metrics": {
+    "A": {
+      "entities": {
+        "precision": 0.33649622053896416,
+        "recall": 0.1927208085579984,
+        "f1": 0.24051150971363736
+      },
+      "relations": {
+        "precision": 0.2617992278344373,
+        "recall": 0.1313275510850538,
+        "f1": 0.17089708949058272
+      },
+      "concept_nodes": {
+        "precision": 0.3880571512969488,
+        "recall": 0.20793297655932919,
+        "f1": 0.2683899774047306
+      },
+      "concept_edges": {
+        "precision": 0.31665106313804275,
+        "recall": 0.15459022493464963,
+        "f1": 0.2048206091873276
+      }
+    },
+    "B": {
+      "entities": {
+        "precision": 0.2953253896521648,
+        "recall": 0.27976303316347134,
+        "f1": 0.28670365678890813
+      },
+      "relations": {
+        "precision": 0.1658194880962422,
+        "recall": 0.17002245260963003,
+        "f1": 0.1658104890200248
+      },
+      "concept_nodes": {
+        "precision": 0.33172304656003193,
+        "recall": 0.3079170649279321,
+        "f1": 0.31919965100465364
+      },
+      "concept_edges": {
+        "precision": 0.19631648865277287,
+        "recall": 0.20272840442597798,
+        "f1": 0.19759126174294753
+      }
+    }
+  },
+  "aggregate_error_counts": {
+    "A": {
+      "entities": {
+        "true_positive": 448,
+        "false_positive": 914,
+        "false_negative": 1848
+      },
+      "relations": {
+        "true_positive": 209,
+        "false_positive": 623,
+        "false_negative": 1398
+      },
+      "concept_nodes": {
+        "true_positive": 395,
+        "false_positive": 629,
+        "false_negative": 1476
+      },
+      "concept_edges": {
+        "true_positive": 215,
+        "false_positive": 483,
+        "false_negative": 1164
+      }
+    },
+    "B": {
+      "entities": {
+        "true_positive": 651,
+        "false_positive": 1537,
+        "false_negative": 1645
+      },
+      "relations": {
+        "true_positive": 273,
+        "false_positive": 1410,
+        "false_negative": 1334
+      },
+      "concept_nodes": {
+        "true_positive": 581,
+        "false_positive": 1165,
+        "false_negative": 1290
+      },
+      "concept_edges": {
+        "true_positive": 280,
+        "false_positive": 1193,
+        "false_negative": 1099
+      }
+    }
+  },
+  "node_type_counts": {
+    "ExamResult": 807,
+    "Value": 627,
+    "Exam": 523,
+    "Finding": 430,
+    "AnatomicalSite": 356,
+    "Measurement": 337,
+    "Unit": 335,
+    "Treatment": 297,
+    "Diagnosis": 289,
+    "Outcome": 214,
+    "Status": 139,
+    "Symptom": 139,
+    "Medication": 123,
+    "Course": 87,
+    "History": 65,
+    "Interpretation": 57,
+    "Patient": 55,
+    "ReferenceRange": 28,
+    "VocabConcept": 1
+  },
+  "relation_counts": {
+    "HAS_RESULT": 833,
+    "HAS_VALUE": 672,
+    "HAS_UNIT": 601,
+    "LOCATED_IN": 539,
+    "UNDERWENT_EXAM": 513,
+    "TREATED_BY": 429,
+    "REVEALS": 309,
+    "HAS_FINDING": 259,
+    "HAS_OUTCOME": 252,
+    "DIAGNOSED_WITH": 184,
+    "HAS_STATUS": 180,
+    "PRESENTS_WITH": 130,
+    "SUPPORTS": 119,
+    "HAS_DOSE": 117,
+    "HAS_DURATION": 117,
+    "TARGETS": 104,
+    "HAS_COURSE": 99,
+    "HAS_HISTORY": 99,
+    "HAS_INTERPRETATION": 91,
+    "LEADS_TO": 80,
+    "HAS_SIZE": 77,
+    "EXCLUDES": 53,
+    "CONFIRMS": 35,
+    "HAS_REFERENCE_RANGE": 30,
+    "HAS_HIGH": 28,
+    "HAS_LOW": 21
+  }
+}

@@ -20,3 +20,9 @@ pip install -r requirements.txt
 pip install -e .
 ```
 
+## Projetos
+
+- [Projeto 1](project1/README.md)
+- [Projeto 2](project2_from_project1/README.md)
+- [Projeto 3](project3/README.md)
+
